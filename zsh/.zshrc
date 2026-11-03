@@ -1,6 +1,7 @@
-#   env -> history -> options -> keybinds -> completion -> plugins
-#   -> aliases -> functions -> tool init (zoxide needs compinit, and
-#   zsh-syntax-highlighting must be sourced last).
+# Order: env -> history -> options -> completion -> keybinds -> plugins
+#   -> aliases -> functions -> tool init (zoxide needs compinit, fzf must
+#   come after `bindkey -v`, and zsh-syntax-highlighting must be sourced last).
+# Cargo env is sourced from ~/.zshenv.
 
 # env
 
@@ -36,6 +37,11 @@ export PF_COL1=6   # title
 export PF_COL2=9   # info data
 export PF_COL3=4   # info names
 
+# fzf: Ctrl-R history (Tab = multi-select, Ctrl-R again = toggle sort,
+# ? = toggle full-command preview), Ctrl-T files, Alt-C cd
+export FZF_DEFAULT_OPTS="--height=40% --layout=reverse --border"
+export FZF_CTRL_R_OPTS="--preview 'echo {2..}' --preview-window=down:3:wrap:hidden --bind '?:toggle-preview'"
+
 # PATH -- typeset -U keeps it free of duplicates across re-sources
 typeset -U path PATH
 path=(
@@ -52,8 +58,7 @@ HISTFILE="$HOME/.zsh_history"
 HISTSIZE=100000
 SAVEHIST=100000
 
-setopt SHARE_HISTORY
-setopt INC_APPEND_HISTORY
+setopt SHARE_HISTORY        # implies incremental append
 setopt EXTENDED_HISTORY
 setopt HIST_IGNORE_ALL_DUPS
 setopt HIST_IGNORE_SPACE
@@ -74,31 +79,14 @@ DIRSTACKSIZE=20
 unsetopt BEEP
 unsetopt FLOW_CONTROL
 
-# keybinds
-# `zle -al`
-
-bindkey -v
-export KEYTIMEOUT=1
-
-bindkey "^[[3~"    delete-char
-bindkey "^[[3;5~"  delete-word
-bindkey "^[[1;5C"  forward-word
-bindkey "^[[1;5D"  backward-word
-bindkey '^H'       backward-kill-word
-bindkey '^R'       history-incremental-search-backward
-
 # completion
 
 zmodload zsh/complist
 autoload -U compinit && compinit -d "$XDG_CACHE_HOME/zsh/zcompdump"
 
-setopt AUTO_MENU
 setopt ALWAYS_TO_END
 setopt COMPLETE_IN_WORD
-setopt AUTO_PARAM_SLASH
 setopt GLOB_COMPLETE
-setopt AUTO_LIST
-unsetopt MENU_COMPLETE
 # show the match list on the first Tab instead of only inserting the common
 # prefix (LIST_AMBIGUOUS is on by default and suppresses that list)
 unsetopt LIST_AMBIGUOUS
@@ -125,7 +113,6 @@ zstyle ':completion:*' list-dirs-first true
 zstyle ':completion:*' list-colors ${(s.:.)LS_COLORS}
 
 # per-command tweaks
-zstyle ':completion:*:*:kill:*' menu yes select
 zstyle ':completion:*:*:kill:*' force-list always
 zstyle ':completion:*:*:kill:*:processes' list-colors '=(#b) #([0-9]#) ([0-9a-z-]#)*=01;34=0=01'
 zstyle ':completion:*:processes'       command 'ps -u $USER -o pid,user,comm -w'
@@ -139,6 +126,51 @@ zstyle ':completion:*:cd:*' ignore-parents parent pwd
 zstyle ':completion:*' use-cache on
 zstyle ':completion:*' cache-path "$XDG_CACHE_HOME/zsh/zcompcache"
 
+# keybinds
+# `zle -al`
+
+bindkey -v
+KEYTIMEOUT=1
+
+typeset -g -A key
+key[Home]="${terminfo[khome]}"
+key[End]="${terminfo[kend]}"
+key[Insert]="${terminfo[kich1]}"
+key[Backspace]="${terminfo[kbs]}"
+key[Delete]="${terminfo[kdch1]}"
+key[Up]="${terminfo[kcuu1]}"
+key[Down]="${terminfo[kcud1]}"
+key[Left]="${terminfo[kcub1]}"
+key[Right]="${terminfo[kcuf1]}"
+key[PageUp]="${terminfo[kpp]}"
+key[PageDown]="${terminfo[knp]}"
+key[Shift-Tab]="${terminfo[kcbt]}"
+
+autoload -Uz up-line-or-beginning-search down-line-or-beginning-search
+zle -N up-line-or-beginning-search
+zle -N down-line-or-beginning-search
+
+[[ -n "${key[Home]}"      ]] && bindkey -- "${key[Home]}"       beginning-of-line
+[[ -n "${key[End]}"       ]] && bindkey -- "${key[End]}"        end-of-line
+[[ -n "${key[Insert]}"    ]] && bindkey -- "${key[Insert]}"     overwrite-mode
+[[ -n "${key[Backspace]}" ]] && bindkey -- "${key[Backspace]}"  backward-delete-char
+[[ -n "${key[Delete]}"    ]] && bindkey -- "${key[Delete]}"     delete-char
+[[ -n "${key[Up]}"        ]] && bindkey -- "${key[Up]}"         up-line-or-beginning-search
+[[ -n "${key[Down]}"      ]] && bindkey -- "${key[Down]}"       down-line-or-beginning-search
+[[ -n "${key[Left]}"      ]] && bindkey -- "${key[Left]}"       backward-char
+[[ -n "${key[Right]}"     ]] && bindkey -- "${key[Right]}"      forward-char
+[[ -n "${key[PageUp]}"    ]] && bindkey -- "${key[PageUp]}"     beginning-of-buffer-or-history
+[[ -n "${key[PageDown]}"  ]] && bindkey -- "${key[PageDown]}"   end-of-buffer-or-history
+[[ -n "${key[Shift-Tab]}" ]] && bindkey -- "${key[Shift-Tab]}"  reverse-menu-complete
+
+bindkey "^[[3~"    delete-char
+bindkey "^[[3;5~"  delete-word
+bindkey "^[[1;5C"  forward-word
+bindkey "^[[1;5D"  backward-word
+bindkey '^H'       backward-kill-word
+bindkey '^Xh'      _complete_help
+# ^R is bound by fzf in tool init
+
 # inside the completion menu
 bindkey -M menuselect '^[[Z' reverse-menu-complete
 bindkey -M menuselect 'h' vi-backward-char
@@ -147,7 +179,15 @@ bindkey -M menuselect 'k' vi-up-line-or-history
 bindkey -M menuselect 'l' vi-forward-char
 bindkey -M menuselect '^[' send-break
 
-bindkey '^Xh' _complete_help
+# Make sure the terminal is in application mode when zle is active.
+# Only then are the values from $terminfo valid.
+if (( ${+terminfo[smkx]} && ${+terminfo[rmkx]} )); then
+  autoload -Uz add-zle-hook-widget
+  function zle_application_mode_start { echoti smkx }
+  function zle_application_mode_stop { echoti rmkx }
+  add-zle-hook-widget -Uz zle-line-init zle_application_mode_start
+  add-zle-hook-widget -Uz zle-line-finish zle_application_mode_stop
+fi
 
 # plugins
 
@@ -162,7 +202,6 @@ alias la='ls -a'
 alias tree='tree -F'
 alias diff='diff --color=auto'
 alias grep='grep --color=auto'
-alias rg='rg --color=auto'
 alias ip='ip -c=auto'
 
 alias n='nvim'
@@ -178,13 +217,8 @@ alias wf-recorder="$HOME/.local/bin/rec.sh"
 alias shift_srt='python3 ~/projects/shift_srt.py'
 alias k="kubectl"
 alias sk="sudo kubectl"
-
-# git aliases
 alias lg='lazygit'
-
-# alias de terroriste
-alias cd='z'
-alias cdi='zi'
+# cd/cdi come from `zoxide init --cmd cd` below
 
 # functions
 
@@ -264,9 +298,9 @@ pack() {
 
 # tool init
 
-[[ -r "$HOME/.cargo/env" ]] && source "$HOME/.cargo/env"
 eval "$(starship init zsh)"
-eval "$(zoxide init zsh)"
+eval "$(zoxide init zsh --cmd cd)"
+source <(fzf --zsh)
 
 # syntax highlighting must be sourced last
 [[ -r /usr/share/zsh/plugins/zsh-syntax-highlighting/zsh-syntax-highlighting.plugin.zsh ]] &&
