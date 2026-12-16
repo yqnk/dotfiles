@@ -16,7 +16,7 @@ $character"""
 
 [cmd_duration]
 min_time = 2000
-format = 'in [$duration]($style)'
+format = ' in [$duration]($style)'
 style = '#e5c76b'
 
 [directory]
@@ -33,18 +33,18 @@ format = "[$branch]($style)"
 style = "#e5c76b"
 
 [git_status]
-format = "[[( *$conflicted$untracked$modified$staged$renamed$deleted)](#ffafd7) ($ahead_behind$stashed)]($style)"
+format = "[[( *$conflicted$untracked$modified$staged$renamed$deleted)](#ffafd7)($ahead_behind$stashed)]($style)"
 style = "cyan"
-conflicted = "​ "
-untracked = "​ "
-modified = "​ "
-staged = "​ "
-renamed = "​ "
-deleted = "​ "
-stashed = "≡ "
+conflicted = "​"
+untracked = "​"
+modified = "​"
+staged = "​"
+renamed = "​"
+deleted = "​"
+stashed = "≡"
 
 [git_state]
-format = '\([$state( $progress_current/$progress_total)]($style)\) '
+format = '\([$state( $progress_current/$progress_total)]($style)\)'
 style = "#e5c76b"
 
 [jobs]
