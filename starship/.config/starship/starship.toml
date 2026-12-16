@@ -29,11 +29,11 @@ error_symbol = "[➜](red)"
 vimcmd_symbol = "[-VIM-](green)"
 
 [git_branch]
-format = "[$branch]($style)"
+format = "[$branch]($style) "
 style = "#e5c76b"
 
 [git_status]
-format = "[[( *$conflicted$untracked$modified$staged$renamed$deleted)](#ffafd7)($ahead_behind$stashed)]($style)"
+format = "[[(*$conflicted$untracked$modified$staged$renamed$deleted)](#ffafd7)($ahead_behind$stashed)]($style)"
 style = "cyan"
 conflicted = "​"
 untracked = "​"
