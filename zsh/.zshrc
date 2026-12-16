@@ -1,15 +1,7 @@
-# Order: env -> history -> options -> completion -> keybinds -> plugins
-#   -> aliases -> functions -> tool init (zoxide needs compinit, fzf must
-#   come after `bindkey -v`, and zsh-syntax-highlighting must be sourced last).
-# Cargo env is sourced from ~/.zshenv.
-
-# env
-
-# Machine-local values that must not be committed (device addresses,
-# tokens). Keep it untracked.
 [[ -r "${XDG_CONFIG_HOME:-$HOME/.config}/zsh/local.zsh" ]] &&
   source "${XDG_CONFIG_HOME:-$HOME/.config}/zsh/local.zsh"
 
+export GPG_TTY=$(tty)
 export EDITOR="nvim"
 export VISUAL="$EDITOR"
 export PAGER="less"
@@ -263,37 +255,6 @@ fakeCommit() {
   for i in $(seq 1 "$commits"); do
     git commit --allow-empty -m "$* ($i)"
   done
-}
-
-# collapse runs of identical input lines into "line (xN)" once the run
-# reaches $1 repetitions; shorter runs are printed as-is
-pack() {
-  local threshold=$1
-  local prev=""
-  local count=0
-
-  _pack_flush() {
-    if [[ $count -ge $threshold ]]; then
-      echo "$prev (x$count)"
-    else
-      for ((i = 0; i < count; i++)); do
-        echo "$prev"
-      done
-    fi
-  }
-
-  while IFS= read -r line; do
-    if [[ "$line" == "$prev" ]]; then
-      ((count++))
-    else
-      _pack_flush
-      prev="$line"
-      count=1
-    fi
-  done
-  _pack_flush
-
-  unfunction _pack_flush
 }
 
 # tool init

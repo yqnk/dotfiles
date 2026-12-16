@@ -20,6 +20,8 @@ input {
 
 
     focus-follows-mouse
+
+    trackpoint
 }
 
 output "DP-5" {
@@ -29,12 +31,12 @@ output "DP-5" {
 
 output "eDP-1" {
     scale 1.5
-    position x=-1574 y=1080
+    position x=0 y=1080
 }
 
 output "DP-4" {
     mode "1920x1080@60.000"
-    position x=-1894 y=0
+    position x=1084 y=0
 }
 
 output "DP-6" {
@@ -44,7 +46,7 @@ output "DP-6" {
 
 output "DP-1" {
     mode "1920x1080@60.000"
-    position x=-1892 y=0
+    position x=0 y=0
 }
 
 layout {

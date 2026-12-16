@@ -23,16 +23,4 @@ Row {
             anchorItem: controlRect
         }
     }
-
-    // Todo list
-    BarRect {
-        id: todoRect
-        onClicked: todoList.toggle()
-
-        TodoList {
-            id: todoList
-            barWindow: rightSection.barWindow
-            anchorItem: todoRect
-        }
-    }
 }
